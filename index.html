@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>余烬哨塔 · 塔防</title>
+  <style>
+    :root { --ink:#2f2119; --paper:#f7e8be; --gold:#f0b74e; --red:#a84232; --green:#46753f; --deep:#173a38; }
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#6b8b73,#1d3431 65%);color:var(--ink);font-family:Georgia,"Microsoft YaHei",serif;display:grid;place-items:center;padding:18px}
+    .shell{width:min(1040px,100%);background:var(--paper);border:5px solid #3c271c;border-radius:18px;box-shadow:0 16px 0 #122622,0 26px 50px #071817;overflow:hidden}
+    header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 20px;background:#dec283;border-bottom:4px solid #70482a;box-shadow:inset 0 -6px #b28d55}
+    h1{font-size:clamp(22px,4vw,34px);margin:0;letter-spacing:1px;text-shadow:1px 1px #ffeac0}.tag{font-size:12px;color:#70482a;font-weight:bold;letter-spacing:1.4px}
+    .stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}.stat{background:#fff0c4;border:2px solid #79512e;border-radius:9px;padding:6px 10px;font-weight:bold;white-space:nowrap}.stat b{color:#9d3528;font-size:18px}
+    main{padding:16px}.gamewrap{position:relative;border:4px solid #55351e;border-radius:10px;overflow:hidden;background:#769e55;aspect-ratio:16/9;box-shadow:inset 0 0 0 4px #b98c4c} canvas{width:100%;height:100%;display:block;cursor:crosshair}
+    #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#332116e8;color:#fff1c2;padding:8px 14px;border-radius:20px;font-weight:bold;pointer-events:none;opacity:0;transition:opacity .25s}.show{opacity:1!important}
+    .bar{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-top:14px}.towers{display:flex;gap:10px;flex-wrap:wrap}.tower{font:inherit;color:#312119;border:3px solid #70482a;border-radius:10px;background:#f4d990;padding:9px 12px;cursor:pointer;box-shadow:0 3px #9a6b38;transition:transform .1s}.tower:hover{transform:translateY(-1px)}.tower.active{background:#e7a848;outline:3px solid #fff1bd}.tower small{display:block;font-family:"Microsoft YaHei",sans-serif;font-size:11px;color:#714b2c;margin-top:2px}
+    .actions{display:flex;gap:8px}.action{font:inherit;font-weight:bold;background:var(--red);color:#fff6d2;border:3px solid #62261d;border-radius:9px;padding:10px 16px;cursor:pointer;box-shadow:0 3px #6d2d23}.action:hover{filter:brightness(1.08)}.action:disabled{opacity:.5;cursor:not-allowed}
+    .hint{font-family:"Microsoft YaHei",sans-serif;font-size:13px;color:#6d492d;margin:12px 2px 0}.legend{color:#9d3528;font-weight:bold}
+    @media(max-width:650px){body{padding:8px}.shell{border-width:3px}header{padding:11px;align-items:flex-start;flex-direction:column}.stats{justify-content:flex-start}.bar{grid-template-columns:1fr}.actions{justify-content:stretch}.action{flex:1}.tower{flex:1;min-width:112px}}
+  </style>
+</head>
+<body>
+  <section class="shell">
+    <header><div><div class="tag">EMBERWATCH FRONTIER</div><h1>余烬哨塔</h1></div><div class="stats"><div class="stat">金币 <b id="gold">120</b></div><div class="stat">生命 <b id="lives">20</b></div><div class="stat">波次 <b id="wave">0</b>/8</div></div></header>
+    <main>
+      <div class="gamewrap"><canvas id="game" width="960" height="540" aria-label="塔防战场"></canvas><div id="toast"></div></div>
+      <div class="bar"><div class="towers"><button class="tower active" data-type="archer">弓箭塔 · 50<small>快速、均衡</small></button><button class="tower" data-type="mage">秘法塔 · 75<small>范围伤害</small></button><button class="tower" data-type="cannon">火炮塔 · 100<small>爆发、缓慢</small></button></div><div class="actions"><button class="action" id="start">开始波次</button><button class="action" id="restart">重开</button></div></div>
+      <p class="hint"><span class="legend">玩法：</span>选择塔后点击草地建造。点击已建塔可花费金币升级；敌人到达城门会损失生命。</p>
+    </main>
+  </section>
+<script>
+(() => {
+  const c=document.getElementById('game'),x=c.getContext('2d'),goldEl=document.getElementById('gold'),lifeEl=document.getElementById('lives'),waveEl=document.getElementById('wave'),start=document.getElementById('start'),toast=document.getElementById('toast');
+  const path=[[-30,330],[135,330],[210,415],[348,415],[420,340],[490,235],[635,235],[710,315],[830,315],[990,260]];
+  const towerInfo={archer:{cost:50,range:118,rate:520,damage:13,color:'#5e7f38',name:'弓箭塔'},mage:{cost:75,range:103,rate:850,damage:23,color:'#7759a0',name:'秘法塔'},cannon:{cost:100,range:145,rate:1250,damage:42,color:'#a34a32',name:'火炮塔'}};
+  let gold,lives,wave,selected,towers,enemies,shots,spawning,last,gameOver;
+  function reset(){gold=120;lives=20;wave=0;selected='archer';towers=[];enemies=[];shots=[];spawning=null;gameOver=false;start.disabled=false;start.textContent='开始波次';update();message('守住余烬城门！');}
+  function update(){goldEl.textContent=gold;lifeEl.textContent=lives;waveEl.textContent=wave;document.querySelectorAll('.tower').forEach(b=>b.classList.toggle('active',b.dataset.type===selected));}
+  function message(t){toast.textContent=t;toast.classList.add('show');clearTimeout(message.timer);message.timer=setTimeout(()=>toast.classList.remove('show'),1500)}
+  function pAt(progress){let total=0;for(let i=1;i<path.length;i++)total+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);let d=progress*total;for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=len){let q=d/len;return{x:a[0]+(b[0]-a[0])*q,y:a[1]+(b[1]-a[1])*q}}d-=len}return{x:path.at(-1)[0],y:path.at(-1)[1]}}
+  function begin(){if(gameOver||spawning||enemies.length)return;if(wave>=8){message('王国已安宁！');return}wave++;let count=6+wave*2,kind=wave>5?'brute':wave>2?'warg':'goblin';spawning={left:count,timer:0,kind};start.disabled=true;start.textContent='敌军来袭';update();message('第 '+wave+' 波来袭！')}
+  function addEnemy(kind){let base=kind==='brute'?{hp:170,speed:.032,reward:20,r:16,color:'#834539'}:kind==='warg'?{hp:65,speed:.066,reward:13,r:12,color:'#60404a'}:{hp:38,speed:.052,reward:8,r:10,color:'#718a43'};enemies.push({...base,progress:0,maxHp:base.hp,slow:0})}
+  function hit(e,dmg,aoe){e.hp-=dmg;if(aoe)enemies.forEach(q=>{if(q!==e&&Math.hypot(q.pos.x-e.pos.x,q.pos.y-e.pos.y)<48)q.hp-=dmg*.55});if(e.hp<=0){gold+=e.reward;return true}return false}
+  function validSpot(px,py){if(px<32||py<32||px>928||py>508)return false;for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy))),d=Math.hypot(px-(a[0]+t*dx),py-(a[1]+t*dy));if(d<42)return false}return !towers.some(t=>Math.hypot(t.x-px,t.y-py)<52)}
+  c.addEventListener('click',ev=>{let r=c.getBoundingClientRect(),px=(ev.clientX-r.left)*960/r.width,py=(ev.clientY-r.top)*540/r.height;let old=towers.find(t=>Math.hypot(t.x-px,t.y-py)<22);if(old){let cost=30*old.level;if(gold>=cost&&old.level<3){gold-=cost;old.level++;message(old.name+' 升至 '+old.level+' 级');update()}else message(old.level>=3?'已达最高等级！':'升级需要 '+cost+' 金币');return}let info=towerInfo[selected];if(gold<info.cost){message('金币不足！');return}if(!validSpot(px,py)){message('此处无法建造');return}gold-=info.cost;towers.push({x:px,y:py,type:selected,level:1,cool:0,...info});update();message(info.name+' 建成');});
+  document.querySelectorAll('.tower').forEach(b=>b.onclick=()=>{selected=b.dataset.type;update()});start.onclick=begin;document.getElementById('restart').onclick=reset;
+  function drawMap(){x.fillStyle='#77a856';x.fillRect(0,0,960,540);for(let i=0;i<300;i++){let sx=(i*79)%960,sy=(i*137)%540;x.fillStyle=i%3?'#639247':'#91bd62';x.fillRect(sx,sy,3,3)}x.lineCap='round';x.strokeStyle='#553521';x.lineWidth=52;x.beginPath();x.moveTo(...path[0]);path.slice(1).forEach(p=>x.lineTo(...p));x.stroke();x.strokeStyle='#c38b51';x.lineWidth=43;x.stroke();x.strokeStyle='#e2ba76';x.lineWidth=31;x.stroke();x.fillStyle='#5d4030';x.fillRect(884,220,60,106);x.fillStyle='#c99a62';x.fillRect(891,230,46,96);x.fillStyle='#3a251d';x.fillRect(904,275,20,51);}
+  function drawTower(t){let col=t.color;x.save();x.translate(t.x,t.y);x.fillStyle='#3d2a21';x.beginPath();x.moveTo(-18,18);x.lineTo(18,18);x.lineTo(13,-13);x.lineTo(-13,-13);x.closePath();x.fill();x.fillStyle=col;x.fillRect(-12,-16,24,29);x.fillStyle='#f5d380';x.fillRect(-6,-12,12,9);x.fillStyle='#2f2119';x.fillRect(-3,-12,6,17);x.fillStyle='#ead28c';x.fillRect(-15,-20,30,7);x.fillStyle='#fff3be';for(let i=0;i<t.level;i++)x.fillRect(-10+i*8,-27,5,5);x.restore()}
+  function loop(ts){let dt=Math.min(40,ts-last||16);last=ts;drawMap();if(spawning){spawning.timer-=dt;if(spawning.timer<=0){addEnemy(spawning.kind);spawning.left--;spawning.timer=590;if(!spawning.left)spawning=null}}enemies.forEach(e=>{e.progress+=e.speed*dt/1000;e.pos=pAt(e.progress)});for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];if(e.hp<=0){enemies.splice(i,1);continue}if(e.progress>=1){enemies.splice(i,1);lives--;if(lives<=0){gameOver=true;message('城门失守…点击重开');start.disabled=true}update()}}towers.forEach(t=>{t.cool-=dt;let target=enemies.filter(e=>Math.hypot(e.pos.x-t.x,e.pos.y-t.y)<t.range).sort((a,b)=>b.progress-a.progress)[0];if(target&&t.cool<=0){let dmg=t.damage*(1+(t.level-1)*.5),aoe=t.type==='cannon';hit(target,dmg,aoe);shots.push({x:t.x,y:t.y,tx:target.pos.x,ty:target.pos.y,color:t.type==='mage'?'#c7a7ff':t.type==='cannon'?'#ffbe53':'#f3f0be',life:150});t.cool=t.rate/(1+.15*(t.level-1))}});towers.forEach(drawTower);enemies.forEach(e=>{x.fillStyle='#2c251e';x.beginPath();x.ellipse(e.pos.x,e.pos.y+e.r*.5,e.r,e.r*.43,0,0,7);x.fill();x.fillStyle=e.color;x.beginPath();x.arc(e.pos.x,e.pos.y,e.r,0,7);x.fill();x.fillStyle='#f6dfb0';x.fillRect(e.pos.x-e.r,e.pos.y-e.r-8,e.r*2,4);x.fillStyle='#bd4336';x.fillRect(e.pos.x-e.r,e.pos.y-e.r-8,e.r*2*(e.hp/e.maxHp),4)});for(let i=shots.length-1;i>=0;i--){let s=shots[i];s.life-=dt;x.strokeStyle=s.color;x.lineWidth=3;x.beginPath();x.moveTo(s.x,s.y);x.lineTo(s.tx,s.ty);x.stroke();if(s.life<=0)shots.splice(i,1)}if(!spawning&&!enemies.length&&wave>0&&!gameOver){start.disabled=false;start.textContent=wave>=8?'王国获胜！':'下一波';if(wave>=8){gameOver=true;message('胜利！余烬城门屹立不倒')}}requestAnimationFrame(loop)}
+  reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
