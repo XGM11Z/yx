@@ -1,0 +1,77 @@
+/* Numbered standards sit beside the gates. The artwork is the tap target. */
+#missionPins .mapPin.landmark {
+  --pole-ink:#343e32;
+  --pin-metal:#bd995d;
+  --pin-face:#86472f;
+  --pin-face-bottom:#713e2e;
+  --pin-number:#fff2c2;
+  --plate:polygon(14% 0,86% 0,100% 13%,100% 72%,89% 84%,50% 100%,11% 84%,0 72%,0 13%);
+  position:absolute;display:block;transform:none;padding:0;min-height:0;
+  background:none;border:0;border-radius:0;box-shadow:none;
+  touch-action:manipulation;cursor:pointer;isolation:isolate;
+}
+#missionPins .landmark[data-state=locked],#missionPins .landmark.locked {
+  --pin-metal:#9fa68a;--pin-face:#546055;--pin-face-bottom:#414d45;--pin-number:#f3eacc;
+}
+#missionPins .landmark[data-state=cleared],#missionPins .landmark.cleared {
+  --pin-metal:#b6ad78;--pin-face:#41684f;--pin-face-bottom:#315240;
+}
+#missionPins .landmark.finalPass {
+  --plate:polygon(0 3%,18% 3%,18% 15%,36% 15%,36% 0,64% 0,64% 15%,82% 15%,82% 3%,100% 3%,100% 72%,85% 85%,50% 100%,15% 85%,0 72%);
+}
+#missionPins .landmark::before {
+  content:"";position:absolute;left:var(--badge-x);top:var(--badge-y);
+  width:3px;height:20px;transform:translate(-1px,-1px);
+  background:linear-gradient(90deg,#d2b579 0 33%,#776142 33% 70%,var(--pole-ink) 70%);pointer-events:none;
+}
+#missionPins .landmark::after {
+  content:"";position:absolute;left:var(--badge-x);top:calc(var(--badge-y) + 17px);
+  width:10px;height:3px;transform:translate(-1px,0) skew(-26deg);
+  background:linear-gradient(90deg,#384537ad,transparent);pointer-events:none;
+}
+#missionPins .landmark .pinFlag {
+  position:absolute;z-index:1;left:var(--badge-x);top:var(--badge-y);transform:translate(-50%,-55%);
+  display:grid;place-items:center;isolation:isolate;width:42px;height:44px;min-width:0;
+  padding:0 0 3px;clip-path:var(--plate);color:var(--pin-number);
+  background:#293c30;border:0;border-radius:0;box-shadow:none;
+  font:800 27px/1 Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums tabular-nums;
+  text-shadow:0 1px 1px #22291f;pointer-events:none;
+}
+#missionPins .landmark .pinFlag::before,#missionPins .landmark .pinFlag::after {
+  content:"";position:absolute;clip-path:var(--plate);pointer-events:none;
+}
+#missionPins .landmark .pinFlag::before {
+  z-index:-2;inset:1px 1px 2px;background:linear-gradient(132deg,#f6daa0,var(--pin-metal) 45%,#85714f);
+}
+#missionPins .landmark .pinFlag::after {
+  z-index:-1;inset:3px 3px 4px;background:linear-gradient(105deg,rgba(244,214,139,.24) 0 6%,transparent 6% 82%,#21392b44 82%),
+    linear-gradient(var(--pin-face),var(--pin-face-bottom));
+}
+#missionPins .landmark.finalPass .pinFlag{width:46px;height:47px;padding-top:4px;padding-bottom:3px}
+#missionPins .landmark[aria-pressed=true]:not([data-state=locked]) {
+  --pin-metal:#edc77a;--pin-face:#a15b32;--pin-face-bottom:#80452b;
+}
+#missionPins .landmark[aria-pressed=true] .pinFlag::before,#missionPins .landmark:focus-visible .pinFlag::before {
+  background:#ffdf91;
+}
+#missionPins .landmark:focus-visible {outline:0}
+#missionPins .landmark:focus-visible .pinFlag::after {background:#70532e}
+#missionPins .landmark .pinStars {
+  position:absolute;z-index:2;left:var(--badge-x);top:calc(var(--badge-y) + 13px);
+  display:flex;align-items:center;justify-content:center;gap:1px;transform:translateX(-50%);
+  padding:2px 4px 3px;border:1px solid #c5a77d;border-radius:8px;background:#3c3429f5;
+  box-shadow:0 1px 3px #221b15b0;cursor:pointer
+}
+#missionPins .landmark .pinFlag{pointer-events:auto}
+.starRow{display:inline-flex;gap:3px}
+.pinStars i,.starRow i{--star-shape:polygon(50% 0,62% 32%,98% 35%,71% 59%,79% 97%,50% 77%,20% 97%,28% 60%,2% 36%,38% 32%);width:17px;height:17px;position:relative;display:block;clip-path:var(--star-shape);background:#d6c6a9}
+.pinStars i:after,.starRow i:after{content:"";position:absolute;inset:3px;clip-path:var(--star-shape);background:#594d3b}
+.pinStars i.earned,.starRow i.earned{background:linear-gradient(135deg,#fff1a7,#ffcb4d 60%,#db9235)}
+.pinStars i.earned:after,.starRow i.earned:after{display:none}
+.starRow i{width:29px;height:29px;background:#997c51}.starRow i:after{inset:4px;background:#e6d3ad}
+.starRow i.earned{background:#936429}.starRow i.earned:after{display:block;inset:2px;background:linear-gradient(135deg,#fff1a7,#ffcb4d 60%,#db9235)}
+#missionPins .landmark[data-state=locked] .pinStars{border-color:#aaa38c;background:#40433be8}
+#missionPins .landmark[data-state=locked] .pinStars i{background:#c0bcab}
+#missionPins .landmark[data-state=locked] .pinStars i:after{background:#51544a}
+#missionPins .landmark[data-state=locked]:after{width:11px;height:12px;left:calc(var(--badge-x) + 12px);top:calc(var(--badge-y) - 16px);transform:none;border:1px solid #4f4a38;border-radius:3px;background:linear-gradient(#f7e6bd,#e2c89d) center 5px/7px 5px no-repeat,linear-gradient(#ede1c5,#ede1c5) center 1px/5px 1px no-repeat,linear-gradient(#ede1c5,#ede1c5) 2px 2px/1px 4px no-repeat,linear-gradient(#ede1c5,#ede1c5) 6px 2px/1px 4px no-repeat,#4b4d43;z-index:2}
+.chapterEmblem{display:inline-block;flex:none;vertical-align:middle;image-rendering:pixelated}
